@@ -1,4 +1,24 @@
-'use strict';
+/* eslint-disable */
+/*
+ * NDMC 311 report engine (ported from script.js).
+ * All parsing, aging maths, preview rendering and PDF/Excel export logic is unchanged.
+ * It is mounted by React once the tool markup exists, and fully cleaned up on unmount.
+ */
+import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
+import { jsPDF } from 'jspdf';
+import html2canvas from 'html2canvas';
+
+if (typeof window !== 'undefined') { window.jspdf = { jsPDF }; }
+
+export function mountReportEngine({ variant = 'classic' } = {}) {
+  const cleanups = [];
+  let disposed = false;
+  const listen = (target, type, fn, opts) => {
+    target.addEventListener(type, fn, opts);
+    cleanups.push(() => target.removeEventListener(type, fn, opts));
+  };
+  const decorative = variant !== 'peacock';
 
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const REPORT_WIDTH = 1600; // px width of .rpt-wrap
@@ -119,7 +139,7 @@ dropZone.addEventListener('drop', e => {
 
 // Stop the browser from opening files dropped outside the drop zone
 ['dragover', 'drop'].forEach(evt => {
-  window.addEventListener(evt, e => { e.preventDefault(); }, false);
+  listen(window, evt, e => { e.preventDefault(); }, false);
 });
 
 function handleFile(file) {
@@ -1143,7 +1163,7 @@ function initCursorLighting() {
     else raf = 0;
   }
 
-  window.addEventListener('mousemove', e => {
+  listen(window, 'mousemove', e => {
     tx = e.clientX; ty = e.clientY;
     if (!raf) raf = requestAnimationFrame(loop);
   }, { passive: true });
@@ -1160,7 +1180,7 @@ function initCursorLighting() {
     }, { passive: true });
   }
 
-  window.addEventListener('click', e => createClickSparks(e.clientX, e.clientY));
+  listen(window, 'click', e => createClickSparks(e.clientX, e.clientY));
 }
 
 /* Cards tilt toward the cursor (restored). Skipped on touch screens and reduced-motion. */
@@ -1225,51 +1245,16 @@ function createClickSparks(x, y) {
    Theme
    ========================================================================== */
 
-function initThemeToggle() {
-  const themeBtn = $('themeToggleBtn');
-  if (!themeBtn) return;
-
-  // The inline <head> script already applied the saved theme before first paint
-  const current = () => document.documentElement.getAttribute('data-theme') || 'light';
-  let transitionPending = false;
-  themeBtn.setAttribute('aria-pressed', current() === 'dark' ? 'true' : 'false');
-
-  const transitionTheme = (next, applyTheme) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return applyTheme();
-    const overlay = document.createElement('div');
-    overlay.className = `theme-transition theme-transition-${next}`;
-    overlay.setAttribute('aria-hidden', 'true');
-    overlay.innerHTML = '<span class="theme-transition-orb"></span>';
-    document.body.appendChild(overlay);
-    requestAnimationFrame(() => overlay.classList.add('is-expanding'));
-    window.setTimeout(() => {
-      applyTheme();
-      overlay.classList.add('is-fading');
-      window.setTimeout(() => overlay.remove(), 380);
-    }, 900);
-  };
-
-  themeBtn.addEventListener('click', () => {
-    if (transitionPending) return;
-    transitionPending = true;
-    const next = current() === 'dark' ? 'light' : 'dark';
-    transitionTheme(next, () => {
-      document.documentElement.setAttribute('data-theme', next);
-      themeBtn.setAttribute('aria-pressed', next === 'dark' ? 'true' : 'false');
-      safeStorageSet('ndmc_theme', next);
-      transitionPending = false;
-    });
-  });
-}
-
 /* ==========================================================================
    3D hero (Three.js) — paused off-screen / in background tabs, optional if WebGL fails
    ========================================================================== */
 
-function initHero3D() {
+async function initHero3D() {
   const container = $('hero3dContainer');
   const canvas = $('hero3dCanvas');
-  if (!container || !canvas || typeof THREE === 'undefined') return;
+  if (!container || !canvas) return;
+  const THREE = await import('three');
+  if (disposed) return;
   if (container.clientWidth === 0 || container.clientHeight === 0) return; // hidden on small screens
 
   let renderer;
@@ -1395,15 +1380,18 @@ function initHero3D() {
   function stop() { running = false; cancelAnimationFrame(rafId); }
 
   if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
+    const io = new IntersectionObserver(entries => {
       onScreen = entries[0].isIntersecting;
       onScreen ? start() : stop();
-    }, { threshold: 0.05 }).observe(container);
+    }, { threshold: 0.05 });
+    io.observe(container);
+    cleanups.push(() => io.disconnect());
   }
-  document.addEventListener('visibilitychange', () => { document.hidden ? stop() : start(); });
+  cleanups.push(() => { stop(); renderer.dispose(); });
+  listen(document, 'visibilitychange', () => { document.hidden ? stop() : start(); });
   start();
 
-  window.addEventListener('resize', () => {
+  listen(window, 'resize', () => {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
     camera.aspect = w / h;
@@ -1418,18 +1406,6 @@ function initHero3D() {
 
 function safeInit(fn, label) {
   try { fn(); } catch (err) { console.warn('Init step failed (' + label + '):', err); }
-}
-
-function checkLibraries() {
-  const missing = [];
-  if (typeof XLSX === 'undefined') missing.push('Excel reader (SheetJS)');
-  if (typeof ExcelJS === 'undefined') missing.push('Excel writer (ExcelJS)');
-  if (!window.jspdf) missing.push('PDF builder (jsPDF)');
-  if (typeof html2canvas === 'undefined') missing.push('html2canvas');
-  if (missing.length) {
-    showMsg(uploadMsg, 'error',
-      'Some required libraries did not load (' + missing.join(', ') + '). Check your internet connection or network restrictions, then reload the page.');
-  }
 }
 
 function setDefaultDate() {
@@ -1448,7 +1424,7 @@ function initCartoonParallax() {
   if (REDUCED_MOTION || !finePointer) return;
   const root = document.documentElement;
   let raf = 0, x = 0, y = 0;
-  window.addEventListener('pointermove', event => {
+  listen(window, 'pointermove', event => {
     x = (event.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
     y = (event.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
     if (raf) return;
@@ -1493,38 +1469,85 @@ function initCardCritters() {
     });
   });
 }
-function initUIStyleToggle() {
-  const button = $('uiStyleToggleBtn');
-  if (!button) return;
-  const root = document.documentElement;
-  let cartoon = false;
-  try { cartoon = localStorage.getItem('ndmc_ui_style') === 'cartoon'; } catch (e) { }
-  function sync() {
-    if (cartoon) root.setAttribute('data-ui-style', 'cartoon');
-    else root.removeAttribute('data-ui-style');
-    button.textContent = cartoon ? '😎 Classic UI' : '🦖 Fun UI';
-    button.setAttribute('aria-pressed', cartoon ? 'true' : 'false');
-    button.title = cartoon ? 'Switch back to classic design' : 'Switch to cartoon design';
-  }
-  button.addEventListener('click', () => {
-    cartoon = !cartoon;
-    try { localStorage.setItem('ndmc_ui_style', cartoon ? 'cartoon' : 'classic'); } catch (e) { }
-    sync();
+/* Start Over: clears the loaded file and results, returns to the upload step */
+function initStartOver() {
+  const btn = $('startOverBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    btn.classList.remove('is-spinning');
+    void btn.offsetWidth; // restart the 3D flip animation
+    btn.classList.add('is-spinning');
+    workbook = null;
+    currentHeaders = [];
+    currentRows = [];
+    mapSelections = {};
+    resetResults();
+    mapCard.classList.add('hidden');
+    clearMsg(mapMsg);
+    clearMsg(uploadMsg);
+    fileNameEl.textContent = '';
+    dropZone.classList.remove('has-file');
+    fileInput.value = '';
+    refreshNav();
+    setTimeout(() => {
+      $('uploadSection').scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+    }, 350);
   });
-  sync();
 }
-// Disabled nav links should not navigate
-document.addEventListener('click', e => {
-  const link = e.target.closest && e.target.closest('.nav-link.is-disabled');
-  if (link) e.preventDefault();
-});
 
-document.addEventListener('DOMContentLoaded', () => {
+/* Floating 3D back-to-top button: appears after scrolling, tilts toward the cursor */
+function initBackToTop() {
+  const fab = $('backToTopBtn');
+  if (!fab) return;
+  const toggle = () => fab.classList.toggle('show', window.scrollY > 400);
+  listen(window, 'scroll', toggle, { passive: true });
+  toggle();
+  fab.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  });
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (REDUCED_MOTION || coarse) return;
+  const cube = fab.querySelector('.fab-top-cube');
+  fab.addEventListener('mousemove', e => {
+    const r = fab.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    cube.style.setProperty('--rx', (y * -40) + 'deg');
+    cube.style.setProperty('--ry', (x * 40) + 'deg');
+  });
+  fab.addEventListener('mouseleave', () => {
+    cube.style.setProperty('--rx', '0deg');
+    cube.style.setProperty('--ry', '0deg');
+  });
+}
+
+
+
+  // Disabled nav links should not navigate
+  listen(document, 'click', e => {
+    const link = e.target.closest && e.target.closest('.nav-link.is-disabled');
+    if (link) e.preventDefault();
+  });
+
   safeInit(setDefaultDate, 'default date');
   safeInit(applyTouchHint, 'touch hint');
-  safeInit(checkLibraries, 'library check');
+  if (decorative) {
+    safeInit(initCartoonParallax, 'cartoon parallax');
+    safeInit(initRandomBackgroundCharacters, 'random cartoon characters');
+    safeInit(initCardCritters, 'card cartoon decorations');
+  }
   safeInit(initPreviewControls, 'preview controls');
   safeInit(refreshNav, 'nav');
   safeInit(initCursorLighting, 'cursor lighting');
   safeInit(init3DTilt, 'card tilt');
-});
+  if (decorative) {
+    safeInit(initHero3D, '3D hero');
+    safeInit(initStartOver, 'start over button');
+    safeInit(initBackToTop, 'back to top button');
+  }
+
+  return function dispose() {
+    disposed = true;
+    cleanups.splice(0).forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+  };
+}

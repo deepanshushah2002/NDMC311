@@ -1,0 +1,32 @@
+/* Interface switch (Classic / Fun / Peacock) in the Classic + Fun navbars */
+.ui-switch{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--bg-card);border:1px solid var(--border-subtle)}
+.ui-switch .sw{border:0;background:transparent;color:var(--ink-muted);font:inherit;font-size:12px;font-weight:700;padding:7px 11px;border-radius:9px;cursor:pointer;white-space:nowrap;transition:color .2s ease,background .2s ease,transform .2s ease}
+.ui-switch .sw:hover{color:var(--ink-heading)}
+.ui-switch .sw.is-active{color:#fff;background:var(--grad-primary);box-shadow:0 6px 14px -6px rgba(99,102,241,.6)}
+@media (max-width:768px){.ui-switch .sw{padding:7px 8px;font-size:11px}}
+@media (max-width:520px){.ui-switch .sw{padding:6px 6px;font-size:10px}}
+
+/* Theme reveal overlay */
+    .theme-transition { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: hidden; clip-path: circle(0 at 50% 100%); transition: clip-path 900ms cubic-bezier(.2,.75,.25,1), opacity 350ms ease; }
+    .theme-transition-dark { background: radial-gradient(ellipse at 50% 100%, #15264c 0%, #081329 60%, #030816 100%); }
+    .theme-transition-light { background: radial-gradient(ellipse at 50% 100%, #fff4c2 0%, #f6c85f 48%, #e99a35 100%); }
+    .theme-transition.is-expanding { clip-path: circle(150vmax at 50% 100%); }
+    .theme-transition.is-fading { opacity: 0; }
+    .theme-transition-dark::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(1.5px 1.5px at 16% 25%, #fff 98%, transparent), radial-gradient(1px 1px at 77% 19%, #cce3ff 98%, transparent), radial-gradient(1.5px 1.5px at 66% 52%, #fff 98%, transparent), radial-gradient(1px 1px at 30% 67%, #d5e6ff 98%, transparent), radial-gradient(1px 1px at 88% 74%, #fff 98%, transparent); }
+    .theme-transition-orb { position: absolute; left: 50%; bottom: 5vh; width: clamp(58px, 9vw, 96px); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, 100px); opacity: 0; animation: theme-orb-rise 900ms cubic-bezier(.2,.75,.25,1) forwards; }
+    .theme-transition-dark .theme-transition-orb { background: radial-gradient(circle at 38% 36%, #fff 0 18%, #d9e8ff 48%, #91b8ff 72%, transparent 74%); box-shadow: 0 0 35px 10px #a9c9ff99; -webkit-mask: radial-gradient(circle at 65% 35%, transparent 0 38%, #000 41%); mask: radial-gradient(circle at 65% 35%, transparent 0 38%, #000 41%); }
+    .theme-transition-light .theme-transition-orb { background: radial-gradient(circle, #fffce3 0 30%, #ffe17b 58%, #ffb42e 75%); box-shadow: 0 0 50px 20px #ffd665aa; }
+    @keyframes theme-orb-rise { 20% { opacity: 1; } 100% { opacity: 1; transform: translate(-50%, 0); } }
+
+/* Phones: keep brand mark, Plans link, theme toggle and the interface switch on one row */
+@media (max-width:768px){
+  .navbar{gap:8px;padding:8px 10px}
+  .navbar .brand-text{display:none}
+  .navbar .nav-actions{gap:6px}
+  .navbar .nav-link{padding-left:10px;padding-right:10px}
+  .ui-switch .sw{padding:6px 7px;font-size:10.5px}
+}
+@media (max-width:400px){
+  .ui-switch .sw{padding:6px 5px;font-size:10px}
+  .navbar .nav-link{font-size:12px;padding-left:8px;padding-right:8px}
+}

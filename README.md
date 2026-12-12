@@ -1,87 +1,45 @@
-# NDMC 311 Complaint Pendency Dashboard
+# NDMC 311 Analytics Studio (React)
 
-A browser-based dashboard for turning an NDMC 311 complaint Excel export into department-wise and officer-wise pendency reports. It summarizes complaint aging, SLA status, and escalations, and exports reports as PDF and Excel files.
+React + Vite version of the NDMC 311 Complaint Pendency tool with all three interfaces and all pages.
 
-## Features
-
-- Import `.xlsx` and `.xls` complaint workbooks and choose a worksheet.
-- Map complaint date, department, assigned officer, and escalation columns.
-- Set the report as-of date used to calculate complaint age.
-- View total pending, within-SLA, and escalated counts.
-- Group aging into 0–15, 16–30, 31–45, 46–90, and more than 90 days.
-- Generate a department dashboard and officer-wise aging report.
-- Highlight departments with complaints older than 90 days.
-- Export dashboard and officer reports to PDF and Excel, including an officer pending-list workbook.
-- Switch between light and dark themes.
-
-## Run locally
-
-No build step or package installation is required. The app loads its JavaScript libraries from public CDNs, so an internet connection is needed when opening it.
-
-1. Download or clone this repository.
-2. Open `index.html` in a modern browser.
-3. Select or drag in an NDMC 311 `.xlsx` or `.xls` export.
-4. Confirm the detected columns, choose the report date and worksheet, then select **Generate Report**.
-5. Use the export buttons to download PDFs or Excel workbooks.
-
-Alternatively, serve the folder locally:
-
+## Run
 ```bash
-python -m http.server 8000
+npm install
+npm run dev        # development
+npm run build      # production build -> dist/
+npm run preview    # serve the build
+```
+Libraries (SheetJS, jsPDF, html2canvas, ExcelJS, Three.js) are bundled, so no CDN is needed. Fonts load from Google Fonts and the Peacock video from thinkingods.com.
+
+## Pages (react-router)
+| Route | Page |
+| --- | --- |
+| `/` | Upload, confirm columns, summary, previews, PDF/Excel export |
+| `/pricing` | Plans & Pricing |
+| `/payment?plan=monthly\|half\|yearly` | Payment (QR + order summary) |
+
+## Interfaces
+Classic UI, Fun UI and Peacock UI, switched from the navbar on every page. The choice is saved in `localStorage` (`ndmc_ui_style`), the light/dark theme in `ndmc_theme` (Classic and Fun only).
+
+## Structure
+```
+src/
+  App.jsx, main.jsx            routes, providers
+  context/UiContext.jsx        interface + theme state
+  data/plans.js                plans, features, price helpers
+  engine/reportEngine.js       original report logic (parsing, aging, previews, PDF/Excel)
+  hooks/                       useReportEngine, usePageEffects
+  components/
+    tool/Workflow.jsx          upload -> columns -> summary -> previews (shared by all UIs)
+    common/                    footer, UI switch, plan cards, payment view, price animation
+    classic/                   Classic + Fun layout, nav, pages, plans popup
+    peacock/                   Peacock layout, hero video, pages
+  pages/                       route components that pick the interface
+  styles/                      original stylesheets, one set per interface
+public/payment-assets/         put one-month-qr.png, six-month-qr.png, one-year-qr.png here
 ```
 
-Then open [http://localhost:8000](http://localhost:8000).
-
-## Expected input columns
-
-These columns are required (the app tries to detect them automatically):
-
-| Field | Expected header |
-| --- | --- |
-| Complaint date | `Date` or `Complaint Date` |
-| Department | `Department` |
-| Assigned officer | `Currently Assigned To` |
-| Escalation flag | `Is Escalated` |
-
-The `Assigned To Mobile` (or `Mobile`) and `Current Status` columns are optional. The status field is used by the officer pivot workbook. If automatic detection chooses the wrong column, select the correct header in the mapping table before generating the report.
-
-The source worksheet should contain the pending complaints to be reported. Every data row is counted as one complaint; the app uses the escalation flag to split within-SLA and escalated counts. It does not remove rows based on the status value.
-
-## Reports and exports
-
-- **Dashboard PDF** — overall and department-wise totals, SLA, escalation, and aging.
-- **Officer-wise PDF** — complaint counts and aging by department and assigned officer.
-- **Excel report** — `Dashboard`, `Officers Wise`, and `Source Data` sheets.
-- **Officer pending-list Excel** — department/status summary and officer-wise pending list.
-
-Age is calculated from the complaint date to the selected report date. Missing or unreadable dates are counted as 0 days and flagged in the dashboard checks. Complaints dated after the report date are also aged as 0 days and flagged. Aging ranges include the boundary day (for example, 15 days is in `0–15`, and 90 days is in `46–90`).
-
-## Pricing and payment links
-
-Plan names, prices, and QR image paths are configured in `promo.js`. Current listed prices are ₹199 for one month, ₹999 for six months, and ₹1,999 for one year. Choosing a plan opens `payment.html` with the matching QR image from `payment-assets/`. Payments are verified manually by an administrator; this project does not process or automatically verify payments.
-
-## Project files
-
-| File | Purpose |
-| --- | --- |
-| `index.html` | Main upload, summary, dashboard, and export interface |
-| `pricing.html` | Pricing page and animated plan prices |
-| `payment.html` | Selected plan summary and matching UPI QR code |
-| `payment-assets/` | QR images for the monthly, 6-month, and yearly plans |
-| `script.js` | Workbook parsing, calculations, dashboard rendering, and exports |
-| `promo.js` | Shared pricing data and plan-selection popup |
-| `styles.css` | Shared layout and visual styles |
-
-## Publish with GitHub Pages
-
-1. Push these project files to a GitHub repository.
-2. In the repository, open **Settings → Pages**.
-3. Under **Build and deployment**, choose **Deploy from a branch**.
-4. Select the branch and `/ (root)` folder, then save.
-5. Open the URL GitHub Pages provides. The main app is `index.html`; pricing is at `pricing.html`.
-
-The workbook is read in the browser, and this project does not configure an application backend. The page does load third-party libraries and fonts from external CDNs.
-
-## Technology
-
-Plain HTML, CSS, and JavaScript, with SheetJS for reading workbooks, ExcelJS for Excel exports, jsPDF for PDFs, and html2canvas for rendering report layouts.
+## Notes
+- The report engine is the original `script.js`, moved into a module without changing its logic. React renders all markup and routing; the engine fills the result areas.
+- Deploy on any static host with a fallback to `index.html` (a `vercel.json` rewrite is included).
+- The "Unlock" plans popup exists but is off, as in the original. Set `SHOW_PLANS_POPUP_ON_LOAD = true` in `src/data/plans.js` to show it on every load of `/`.
