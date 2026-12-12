@@ -33,6 +33,13 @@
 
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="cartoon-theme.css">
+
+  <style>
+    .peacock-open-btn{border:0;border-radius:12px;padding:8px 14px;font:inherit;font-size:12px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap;
+      background:linear-gradient(135deg,#1F55A8,#0E7A5F 60%,#B8862A);box-shadow:0 6px 16px -6px rgba(14,122,95,.6);transition:transform .25s,box-shadow .25s}
+    .peacock-open-btn:hover{transform:translateY(-2px) rotate(-1deg);box-shadow:0 12px 22px -8px rgba(14,122,95,.7)}
+    @media (max-width:768px){.peacock-open-btn{padding:8px 10px}}
+  </style>
 </head>
 
 <body>
@@ -98,6 +105,8 @@
         </button>
 
         <button class="ui-style-toggle-btn" id="uiStyleToggleBtn" type="button" aria-pressed="false" title="Switch to cartoon design">🦖 Fun UI</button>
+
+        <button class="peacock-open-btn" id="peacockOpenBtn" type="button" aria-haspopup="dialog" title="Open the PEACOCK landing page">🦚 Peacock</button>
 
         <div class="nav-status">
           <span class="status-dot"></span>
@@ -382,6 +391,10 @@
     </div>
   </footer>
 
+
+  <script>
+    document.getElementById('peacockOpenBtn').addEventListener('click', function () { window.location.href = 'peacock.html'; });
+  </script>
   <script src="script.js"></script>
   <script src="promo.js"></script>
 </body>

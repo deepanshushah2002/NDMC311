@@ -1513,6 +1513,58 @@ function initUIStyleToggle() {
   });
   sync();
 }
+/* Start Over: clears the loaded file and results, returns to the upload step */
+function initStartOver() {
+  const btn = $('startOverBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    btn.classList.remove('is-spinning');
+    void btn.offsetWidth; // restart the 3D flip animation
+    btn.classList.add('is-spinning');
+    workbook = null;
+    currentHeaders = [];
+    currentRows = [];
+    mapSelections = {};
+    resetResults();
+    mapCard.classList.add('hidden');
+    clearMsg(mapMsg);
+    clearMsg(uploadMsg);
+    fileNameEl.textContent = '';
+    dropZone.classList.remove('has-file');
+    fileInput.value = '';
+    refreshNav();
+    setTimeout(() => {
+      $('uploadSection').scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
+    }, 350);
+  });
+}
+
+/* Floating 3D back-to-top button: appears after scrolling, tilts toward the cursor */
+function initBackToTop() {
+  const fab = $('backToTopBtn');
+  if (!fab) return;
+  const toggle = () => fab.classList.toggle('show', window.scrollY > 400);
+  window.addEventListener('scroll', toggle, { passive: true });
+  toggle();
+  fab.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+  });
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (REDUCED_MOTION || coarse) return;
+  const cube = fab.querySelector('.fab-top-cube');
+  fab.addEventListener('mousemove', e => {
+    const r = fab.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    cube.style.setProperty('--rx', (y * -40) + 'deg');
+    cube.style.setProperty('--ry', (x * 40) + 'deg');
+  });
+  fab.addEventListener('mouseleave', () => {
+    cube.style.setProperty('--rx', '0deg');
+    cube.style.setProperty('--ry', '0deg');
+  });
+}
+
 // Disabled nav links should not navigate
 document.addEventListener('click', e => {
   const link = e.target.closest && e.target.closest('.nav-link.is-disabled');
@@ -1533,4 +1585,6 @@ document.addEventListener('DOMContentLoaded', () => {
   safeInit(initCursorLighting, 'cursor lighting');
   safeInit(init3DTilt, 'card tilt');
   safeInit(initHero3D, '3D hero');
+  safeInit(initStartOver, 'start over button');
+  safeInit(initBackToTop, 'back to top button');
 });
