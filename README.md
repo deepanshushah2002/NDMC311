@@ -1,6 +1,33 @@
-# NDMC 311 Analytics Studio (React)
+# NDMC 311 Analytics Studio
 
-React + Vite version of the NDMC 311 Complaint Pendency tool with all three interfaces and all pages.
+## Introduction
+
+**NDMC 311 Analytics Studio** is a web tool that turns the raw complaint export from the NDMC 311 system into ready-to-use pendency reports. Instead of sorting and counting thousands of rows by hand in Excel, you upload the file, confirm a few columns, and the tool builds the reports for you.
+
+### What it does
+1. **Upload:** drop the raw complaint Excel file (`.xlsx` or `.xls`).
+2. **Confirm columns:** the tool detects the sheet and columns, and you can correct them and set the report date.
+3. **Executive summary:** it shows total pending complaints, how many are within SLA, how many are escalated, the SLA compliance rate, and data checks (for example, whether row totals match).
+4. **Previews:** a Management Dashboard view with 5-stage aging by department, and an Officer-Wise view, both with zoom controls.
+5. **Export:** download the Dashboard PDF, the Officer-Wise PDF, an Excel report (3 sheets) and an Officer Pending List (pivot Excel).
+
+### Who it is for
+NDMC 311 grievance and reporting staff who prepare pendency and SLA reports for management and officers.
+
+### Pages and interfaces
+- **Pages:** the main tool, Plans & Pricing (1 Month, 6 Months, 1 Year), and a Payment page with a UPI QR code and order summary.
+- **Three interfaces:** Classic UI, Fun UI (cartoon theme) and Peacock UI (video hero with a peacock theme). You can switch between them from the navbar on every page. Classic and Fun also have light and dark themes.
+- Works on desktop, tablet and mobile.
+
+### Privacy
+The Excel file is processed in your browser. The tool does not upload your complaint data to any server.
+
+### Built with
+React, Vite, React Router, SheetJS (Excel reading), ExcelJS (Excel export), jsPDF and html2canvas (PDF export) and Three.js (Classic and Fun hero animation).
+
+Designed and built by Deepanshu Shah.
+
+---
 
 ## Run
 ```bash
