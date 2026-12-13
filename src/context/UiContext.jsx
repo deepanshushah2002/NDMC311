@@ -42,6 +42,7 @@ export function UiProvider({ children }) {
     else root.removeAttribute('data-ui-style');
   }, [ui, theme]);
 
+  // Switch interface instantly (no transition animation).
   const setUi = useCallback((next) => {
     setUiState(next);
     write(UI_KEY, next);
