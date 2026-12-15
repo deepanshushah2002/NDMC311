@@ -1469,32 +1469,6 @@ function initCardCritters() {
     });
   });
 }
-/* Start Over: clears the loaded file and results, returns to the upload step */
-function initStartOver() {
-  const btn = $('startOverBtn');
-  if (!btn) return;
-  btn.addEventListener('click', () => {
-    btn.classList.remove('is-spinning');
-    void btn.offsetWidth; // restart the 3D flip animation
-    btn.classList.add('is-spinning');
-    workbook = null;
-    currentHeaders = [];
-    currentRows = [];
-    mapSelections = {};
-    resetResults();
-    mapCard.classList.add('hidden');
-    clearMsg(mapMsg);
-    clearMsg(uploadMsg);
-    fileNameEl.textContent = '';
-    dropZone.classList.remove('has-file');
-    fileInput.value = '';
-    refreshNav();
-    setTimeout(() => {
-      $('uploadSection').scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'start' });
-    }, 350);
-  });
-}
-
 /* Floating 3D back-to-top button: appears after scrolling, tilts toward the cursor */
 function initBackToTop() {
   const fab = $('backToTopBtn');
@@ -1542,7 +1516,6 @@ function initBackToTop() {
   safeInit(init3DTilt, 'card tilt');
   if (decorative) {
     safeInit(initHero3D, '3D hero');
-    safeInit(initStartOver, 'start over button');
     safeInit(initBackToTop, 'back to top button');
   }
 

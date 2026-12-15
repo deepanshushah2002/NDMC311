@@ -159,14 +159,6 @@ function Workflow({ peacock = false }) {
               {!peacock && <span className="btn-icon" aria-hidden="true">📋</span>}
               <span>Officer Pending List (Pivot Excel)</span>
             </button>
-              {!peacock && (
-                <button className="btn btn-3d btn-reset" id="startOverBtn" type="button">
-                  <span className="btn-3d-face">
-                    <span className="btn-icon btn-3d-spin" aria-hidden="true">🔄</span>
-                    <span>Start Over</span>
-                  </span>
-                </button>
-              )}
           </div>
         </div>
         <div className="msg" id="genMsg" role="status" />
